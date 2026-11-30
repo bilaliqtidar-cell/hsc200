@@ -264,7 +264,7 @@ let deck=null;
 const FC=HSC.FC||{};
 function fcAll(lecs){const out=[];lecs.forEach(id=>(FC[id]||[]).forEach((c,i)=>out.push({id:id+'.'+i,lec:id,t:c[0],d:c[1]})));return out}
 function cards(){
-  const ids=L.map(l=>l.id);
+  const ids=L.map(l=>l.id).concat(FC.WHO?['WHO']:[]);
   if(!S.fsel) S.fsel=ids.slice();
   const sel=S.fsel.filter(x=>ids.includes(x));
   const pool=fcAll(sel);
@@ -273,7 +273,7 @@ function cards(){
   $('#main').innerHTML=`<section class="plate"><div class="head"><div class="num">${pool.length}</div><div><h1>Flashcards</h1><p class="sub">Term on the front, definition on the back. Pick your lectures, press Start.</p></div></div>
   <div class="fcbox"><b>How it works (simple Anki):</b> look at the term and say the definition out loud. Tap the card to flip it. If you got it, press <b>Got it</b>: the card leaves the pile. If not, press <b>Again</b>: it goes back into the pile and returns in a few cards. The round ends when every card is a "Got it".</div>
   <h3 style="margin-top:18px">1. Choose lectures</h3>
-  <div class="row" id="fl">${L.map(l=>`<button class="chipb" data-l="${l.id}" aria-pressed="${sel.includes(l.id)}">L${l.num} ${esc(l.title.split(' ')[0].replace(/,$/,''))}</button>`).join('')}</div>
+  <div class="row" id="fl">${L.map(l=>`<button class="chipb" data-l="${l.id}" aria-pressed="${sel.includes(l.id)}">L${l.num} ${esc(l.title.split(' ')[0].replace(/,$/,''))}</button>`).join('')}${FC.WHO?`<button class="chipb" data-l="WHO" aria-pressed="${sel.includes('WHO')}">People: who made what</button>`:''}</div>
   <div class="row" style="margin-top:8px"><button class="btn mini" id="fa">Select all</button><button class="btn mini" id="fn">Clear</button></div>
   <h3 style="margin-top:18px">2. Choose cards and order</h3>
   <div class="ctl"><label>Which cards <select id="fw"><option value="all">All ${pool.length} cards</option><option value="again">Only ones I marked Again (${cnt.a})</option><option value="new">Only new ones (${cnt.n})</option><option value="notknown">Everything except Got it (${cnt.a+cnt.n})</option></select></label>
@@ -290,13 +290,13 @@ function cards(){
     if(!list.length){$('#body').innerHTML='<p>No cards match that choice. Pick "All".</p>';return}
     if(S.ford==='shuffle') list=shuf(list);
     if(S.ford==='weak'){const r=c=>st(c)===0?0:st(c)===undefined?1:2;list=shuf(list).sort((a,b)=>r(a)-r(b))}
-    deck={q:list,total:list.length,done:0,again:0,flipped:false,lecs:sel.map(x=>'L'+x.slice(1)).join(', ')};
+    deck={q:list,total:list.length,done:0,again:0,flipped:false,lecs:sel.map(x=>x==='WHO'?'People':'L'+x.slice(1)).join(', ')};
     drawCard(); $('#body').scrollIntoView();
   };
 }
 function browse(pool){
   if(!pool.length) return '<p>No lectures selected.</p>';
-  return `<div class="scroll"><table class="t stack"><tr><th>Lecture</th><th>Term</th><th>Definition</th></tr>${pool.map(c=>`<tr><td>L${c.lec.slice(1)}</td><td><b>${esc(c.t)}</b></td><td>${esc(c.d)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="scroll"><table class="t stack"><tr><th>Lecture</th><th>Term</th><th>Definition</th></tr>${pool.map(c=>`<tr><td>${c.lec==="WHO"?"People":"L"+c.lec.slice(1)}</td><td><b>${esc(c.t)}</b></td><td>${esc(c.d)}</td></tr>`).join('')}</table></div>`;
 }
 function drawCard(){
   const b=$('#body'); if(!deck) return;
@@ -306,7 +306,7 @@ function drawCard(){
   }
   const c=deck.q[0], td=S.fdir!=='dt';
   const front=td?c.t:c.d, back=td?c.d:c.t;
-  b.innerHTML=`<div class="qhead"><span>${esc(deck.lecs)} · ${deck.done} of ${deck.total} cleared · ${deck.q.length} left in pile</span><span>L${c.lec.slice(1)}</span></div>
+  b.innerHTML=`<div class="qhead"><span>${esc(deck.lecs)} · ${deck.done} of ${deck.total} cleared · ${deck.q.length} left in pile</span><span>${c.lec==="WHO"?"People":"L"+c.lec.slice(1)}</span></div>
   <div class="prog"><b style="width:${deck.done/deck.total*100}%"></b></div>
   <button class="flash ${deck.flipped?'on':''}" id="fc" aria-label="Flashcard, tap to flip">
     <span class="side">${td?'Term':'Definition'}</span><span class="front">${esc(front)}</span>
